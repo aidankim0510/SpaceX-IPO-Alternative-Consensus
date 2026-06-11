@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="ko" data-status-url="{{ status_url }}" data-refreshed-at="{{ status_info.get('refreshed_at') or '' }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SpaceX Wallet Tracker</title>
+  <link rel="stylesheet" href="{{ static_url }}">
+  <script defer src="{{ script_url }}"></script>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <div>
+      <h1>SpaceX Wallet Tracker</h1>
+      <div class="meta">{{ status }}</div>
+    </div>
+    <div class="actions">
+      <span id="freshness-badge" class="badge {{ freshness_class }}">{{ freshness_label }} · {{ age_label }}</span>
+      <a class="button" href="{{ json_url }}">JSON</a>
+      <a class="button" href="{{ status_url }}">Status</a>
+      <button class="primary" onclick="location.href='{{ refresh_url }}'">Refresh</button>
+    </div>
+  </div>
+</header>
+<main>
+  <div class="metrics">
+    <div class="metric"><b>{{ counts.get('pm_markets', 0) }}</b><span>Polymarket SpaceX markets</span></div>
+    <div class="metric"><b>{{ counts.get('pm_trades', 0) }}</b><span>Polymarket trades sampled</span></div>
+    <div class="metric"><b>{{ counts.get('pm_wallet_positions', 0) }}</b><span>PM wallet-outcome positions</span></div>
+    <div class="metric"><b>{{ counts.get('hl_participants', 0) }}</b><span>HL recent participants</span></div>
+    <div class="metric"><b>{{ counts.get('hl_wallet_positions', 0) }}</b><span>HL enriched wallet-coin rows</span></div>
+    <div class="metric"><b>{{ counts.get('overlap', 0) }}</b><span>Exact address overlaps</span></div>
+  </div>
+
+  <section class="status-strip">
+    <div><b id="status-label">{{ freshness_label }}</b><span id="status-refreshed-at">{{ status_info.get('refreshed_at') or 'not loaded' }}</span></div>
+    <div><b id="status-age">{{ age_label }}</b><span>snapshot age</span></div>
+    <div><b id="status-source-errors">{{ status_info.get('source_error_count', 0) }}</b><span>source warnings</span></div>
+    <div><b id="status-progress">{{ progress.get('message') or status_info.get('last_error') or 'none' }}</b><span id="status-progress-caption">{% if status_info.get('refreshing') %}refresh progress{% else %}last refresh error{% endif %}</span></div>
+  </section>
+
+  <section>
+    <h2>Polymarket SpaceX Positions</h2>
+    <p class="note">Wallets are tracked independently by Polymarket proxy wallet. "물려있는 가격" is net cost per remaining share versus current market price.</p>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>Wallet</th><th>Name</th><th>Market</th><th>Outcome</th><th>Net Shares</th><th>Net Cost</th><th>Avg Entry</th><th>Current</th><th>MTM PnL</th><th>Last</th></tr></thead>
+        <tbody>
+        {% for r in pm_rows %}
+          <tr><td title="{{ r.wallet }}">{{ short_addr(r.wallet) }}</td><td>{{ r.get('name', '') }}</td><td>{{ r.get('title', '') }}</td><td>{{ r.get('outcome', '') }}</td><td>{{ fmt_num(r.get('net_shares')) }}</td><td>{{ fmt_money(r.get('net_cost')) }}</td><td>{{ fmt_num(r.get('avg_entry'), 4) }}</td><td>{{ fmt_num(r.get('current_price'), 4) }}</td><td>{{ fmt_money(r.get('unrealized_pnl')) }}</td><td>{{ r.get('last_time', '') }}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <div class="split">
+    <section>
+      <h2>Hyperliquid Current Positions and Flow</h2>
+      <p class="note">Hyperliquid addresses are discovered from recent vntl:SPACEX trades, then current positions are verified with clearinghouseState. Flow columns are recent fill history only.</p>
+      <p class="note">vntl:SPACEX mark {{ fmt_num(hl_market.get('mark_price'), 2) }}B valuation / {{ fmt_money(mark_share) }} per share, mid {{ fmt_num(hl_market.get('mid_price'), 2) }}B / {{ fmt_money(mid_share) }}, oracle {{ fmt_num(hl_market.get('oracle_price'), 2) }}B / {{ fmt_money(oracle_share) }}, OI {{ fmt_num(hl_market.get('open_interest')) }}, 24h notional {{ fmt_money(hl_market.get('day_notional_volume')) }}. Share conversion uses 11.87B fully diluted shares.</p>
+      <div class="tablewrap">
+        <table>
+          <thead><tr><th>Wallet</th><th>Coin</th><th>Current Side</th><th>Current Size</th><th>Position Value</th><th>Entry Share</th><th>Current PnL</th><th>Flow Notional</th><th>Open Long</th><th>Open Short</th><th>Flow Net Size</th><th>Avg Long Share</th><th>Avg Short Share</th><th>Closed PnL</th><th>Fees</th><th>Fills</th><th>Last Flow</th></tr></thead>
+          <tbody>
+          {% for r in hl_rows %}
+            <tr><td title="{{ r.wallet }}">{{ short_addr(r.wallet) }}</td><td>{{ r.get('coin', '') }}</td><td>{{ r.get('current_side', '') }}</td><td>{{ fmt_num(r.get('current_size'), 3) }}</td><td>{{ fmt_money(r.get('position_value')) }}</td><td>{{ fmt_money(r.get('entry_share_px')) }}</td><td>{{ fmt_money(r.get('unrealized_pnl')) }}</td><td>{{ fmt_money(r.get('gross_notional')) }}</td><td>{{ fmt_money(r.get('open_long_notional')) }}</td><td>{{ fmt_money(r.get('open_short_notional')) }}</td><td>{{ fmt_num(r.get('net_size'), 3) }}</td><td>{{ fmt_money(r.get('avg_open_long_share_px')) }}</td><td>{{ fmt_money(r.get('avg_open_short_share_px')) }}</td><td>{{ fmt_money(r.get('closed_pnl')) }}</td><td>{{ fmt_money(r.get('fees')) }}</td><td>{{ r.get('fills', 0)|int }}</td><td>{{ r.get('last_time', '') }}</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+    <section>
+      <h2>Hyperliquid SpaceX Recent Participants</h2>
+      <p class="note">This is the independent wallet discovery set from public recent trades in vntl:SPACEX.</p>
+      <div class="tablewrap">
+        <table>
+          <thead><tr><th>Wallet</th><th>Coins</th><th>Recent Notional</th><th>Trade Touches</th></tr></thead>
+          <tbody>
+          {% for r in hl_participants %}
+            <tr><td title="{{ r.wallet }}">{{ short_addr(r.wallet) }}</td><td>{{ r.get('coins', '') }}</td><td>{{ fmt_money(r.get('notional')) }}</td><td>{{ r.get('trades', 0)|int }}</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <section>
+    <h2>Exact Overlap</h2>
+    <div class="overlap">{{ overlap_text }}</div>
+  </section>
+
+  <section>
+    <h2>Binance Market Context</h2>
+    <p class="note">Binance has no public wallet identity feed. These rows are market context only.</p>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>Symbol</th><th>Last</th><th>24h %</th><th>Quote Volume</th><th>Funding</th><th>Next Funding</th></tr></thead>
+        <tbody>
+        {% for r in binance %}
+          <tr><td>{{ r.get('symbol', '') }}</td><td>{{ fmt_money(r.get('last_price')) }}</td><td>{{ fmt_num(r.get('price_change_pct')) }}%</td><td>{{ fmt_money(r.get('quote_volume')) }}</td><td>{{ fmt_num((r.get('funding_rate') or 0.0) * 100, 4) }}%</td><td>{{ r.get('next_funding_time', '') }}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h2>SpaceX Market Universe</h2>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>Event</th><th>Question</th><th>Volume</th><th>24h Volume</th><th>Local Trade Coverage</th></tr></thead>
+        <tbody>
+        {% for r in markets %}
+          <tr><td>{{ r.get('event_title', '') }}</td><td>{{ r.get('question', '') }}</td><td>{{ fmt_money(r.get('volume')) }}</td><td>{{ fmt_money(r.get('volume24hr')) }}</td><td>{{ r.get('trades_from', '') }} to {{ r.get('trades_to', '') }}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  {% if source_errors %}
+  <section>
+    <h2>Source Warnings</h2>
+    <div class="overlap">{{ source_error_text }}</div>
+  </section>
+  {% endif %}
+</main>
+</body>
+</html>

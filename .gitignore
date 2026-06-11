@@ -1,0 +1,32 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.DS_Store
+
+# Local environment files. Commit the examples, not real env files.
+.env
+.env.*
+!.env.example
+!frontend/.env.example
+
+# Large/local market index files. Provide these out-of-band on the server.
+*.parquet
+!data/*.parquet
+
+# Runtime logs and generated snapshots.
+*.log
+logs/
+
+# Frontend dependencies/build artifacts.
+frontend/node_modules/
+frontend/dist/
+frontend/*.tsbuildinfo
+frontend/vite.config.js
+frontend/vite.config.d.ts
+
+# Packaging artifacts.
+*.tar.gz
+*.zip

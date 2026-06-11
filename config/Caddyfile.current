@@ -1,0 +1,90 @@
+{
+    # Run HTTPS on internal 8889 and rely on router mapping external 443 -> internal 8889.
+    https_port 8889
+    # Keep HTTP listener away from privileged port 80.
+    http_port 8080
+    # Disable HTTP/3 to avoid Alt-Svc advertising internal port 8889 to external 23123 clients.
+    servers {
+        protocols h1 h2
+        listener_wrappers {
+            http_redirect
+            tls
+        }
+    }
+}
+
+# Guacamole public domain
+www.2026-vm-compute.xyz {
+    tls /home/ubuntu/.acme.sh/certs/current/fullchain.cer /home/ubuntu/.acme.sh/certs/current/privkey.key
+    redir https://2026-vm-compute.xyz{uri} 308
+}
+
+2026-vm-compute.xyz {
+    tls /home/ubuntu/.acme.sh/certs/current/fullchain.cer /home/ubuntu/.acme.sh/certs/current/privkey.key
+    encode zstd gzip
+    reverse_proxy https://127.0.0.1:8088 {
+        transport http {
+            tls_insecure_skip_verify
+        }
+    }
+}
+
+www.namil.dev {
+    tls /home/ubuntu/.acme.sh/certs/current/fullchain.cer /home/ubuntu/.acme.sh/certs/current/privkey.key
+    redir https://namil.dev{uri} 308
+}
+
+namil.dev {
+    tls /home/ubuntu/.acme.sh/certs/current/fullchain.cer /home/ubuntu/.acme.sh/certs/current/privkey.key
+    encode zstd gzip
+    reverse_proxy 127.0.0.1:9999
+}
+
+www.namil.cloud {
+    tls /home/ubuntu/.local/share/caddy/certificates/acme-v02.api.letsencrypt.org-directory/www.namil.cloud/www.namil.cloud.crt /home/ubuntu/.local/share/caddy/certificates/acme-v02.api.letsencrypt.org-directory/www.namil.cloud/www.namil.cloud.key
+    redir https://namil.cloud{uri} 308
+}
+
+namil.cloud {
+    tls /home/ubuntu/.local/share/caddy/certificates/acme-v02.api.letsencrypt.org-directory/namil.cloud/namil.cloud.crt /home/ubuntu/.local/share/caddy/certificates/acme-v02.api.letsencrypt.org-directory/namil.cloud/namil.cloud.key
+    encode zstd gzip
+    reverse_proxy 127.0.0.1:8090
+}
+
+www.namil.ai.kr {
+    redir https://namil.ai.kr{uri} 308
+}
+
+http://namil.ai.kr {
+    redir https://namil.ai.kr{uri} 308
+}
+
+http://www.namil.ai.kr {
+    redir https://namil.ai.kr{uri} 308
+}
+
+namil.ai.kr {
+    encode zstd gzip
+    header Strict-Transport-Security "max-age=31536000"
+
+    handle /spacex-wallet* {
+        reverse_proxy 127.0.0.1:8500
+    }
+    handle {
+        reverse_proxy 127.0.0.1:8000 {
+            header_up X-Real-IP {remote_host}
+        }
+    }
+}
+
+:8895 {
+    tls /home/ubuntu/.acme.sh/certs/current/fullchain.cer /home/ubuntu/.acme.sh/certs/current/privkey.key
+    encode zstd gzip
+    @wall_port path /*
+    basic_auth @wall_port {
+        namil415 $2a$14$jwsEbavU2oeWr6GdGs.GNOMwHzgcf/5Tka801pPg/1JI9j/VsPEBK
+    }
+    @root path /
+    rewrite @root /web-wall
+    reverse_proxy 127.0.0.1:8000
+}
