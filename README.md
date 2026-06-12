@@ -69,6 +69,15 @@ Do not commit real `.env` files. Use the examples instead:
 - `.env.example`: optional Python service environment variables.
 - `frontend/.env.example`: optional Vite/TradingView settings.
 
+The frontend also supports optional IPO lockup display values:
+
+```text
+VITE_SPACEX_LOCKUP_PERIOD=Tiered through 180 days
+VITE_SPACEX_LOCKUP_SHARES_RELEASED=Staged insider release
+```
+
+The dashboard summarizes the tiered/rolling lock-up schedule: Musk is carved out under an approximately 366-day restriction; insiders can sell up to 20% two days after the first earnings report; another 10% can unlock early if the stock holds 30% above IPO price for five of ten consecutive trading days; 7% tranches release through the first 135 days; a further 28% follows after Q3 earnings; and the remainder releases at the standard 180-day point.
+
 `markets_index.parquet` is intentionally ignored by Git because it is a large local market index file. Place it in the project root when running full live collection locally or on the server:
 
 ```text

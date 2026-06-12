@@ -100,8 +100,9 @@ header {
   display: block;
   width: 158px;
   height: 42px;
-  object-fit: cover;
+  object-fit: contain;
   object-position: center;
+  filter: brightness(0) invert(1);
 }
 
 h1 {
@@ -325,42 +326,21 @@ main {
 
 .hero-title {
   display: flex;
-  align-items: baseline;
-  gap: 18px;
+  align-items: center;
   max-width: none;
   margin: 18px 0 18px;
-  line-height: 0.92;
+  line-height: 1;
   white-space: nowrap;
-  word-break: keep-all;
 }
 
-.title-brand {
-  font-family: "Impact", "Haettenschweiler", "Arial Black", "Bahnschrift", "Arial Narrow", sans-serif;
-  font-size: clamp(46px, 5.5vw, 82px);
-  font-weight: 900;
-  letter-spacing: -0.055em;
-  text-transform: uppercase;
-  transform: scaleX(1.03);
-  transform-origin: left center;
-}
-
-.title-korean {
-  position: relative;
-  top: -0.08em;
-  font-family: "Bahnschrift", "DIN Alternate", "Arial Narrow", "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
-  font-size: clamp(25px, 2.8vw, 42px);
-  font-weight: 900;
-  letter-spacing: -0.035em;
-}
-
-.title-korean::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: -10px;
-  height: 3px;
-  background: linear-gradient(90deg, #fff, rgba(255, 255, 255, 0.08));
+.hero-logo {
+  display: block;
+  width: clamp(420px, 54vw, 760px);
+  height: auto;
+  max-height: 132px;
+  object-fit: contain;
+  object-position: left center;
+  filter: brightness(0) invert(1);
 }
 
 .hero-copy p {
@@ -400,6 +380,91 @@ main {
     linear-gradient(90deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.012) 46%, rgba(158, 216, 255, 0.035)),
     #050607;
   overflow: hidden;
+}
+
+.lockup-panel {
+  position: relative;
+  margin: 1px 0 12px;
+  border: 1px solid var(--line);
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.012) 48%, rgba(255, 184, 107, 0.035)),
+    #050607;
+  overflow: hidden;
+}
+
+.lockup-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 13px 15px;
+  border-bottom: 1px solid var(--line-soft);
+  background: rgba(0, 0, 0, 0.36);
+}
+
+.lockup-head span {
+  display: block;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+}
+
+.lockup-head h2 {
+  margin: 4px 0 0;
+}
+
+.lockup-head b {
+  flex: 0 0 auto;
+  color: var(--warn);
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+
+.lockup-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 1px;
+  background: var(--line-soft);
+}
+
+.lockup-row {
+  min-width: 0;
+  min-height: 112px;
+  padding: 12px;
+  background: rgba(255, 255, 255, 0.026);
+  box-shadow: inset 2px 0 0 rgba(255, 184, 107, 0.48);
+}
+
+.lockup-row span,
+.lockup-row b,
+.lockup-row small {
+  display: block;
+}
+
+.lockup-row span {
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.7px;
+  text-transform: uppercase;
+}
+
+.lockup-row b {
+  margin-top: 8px;
+  color: #fff;
+  font-size: 17px;
+  line-height: 1.1;
+}
+
+.lockup-row small {
+  margin-top: 8px;
+  color: #aeb4bd;
+  font-size: 11px;
+  line-height: 1.35;
 }
 
 .interpretation-panel::before {
@@ -557,7 +622,7 @@ main {
 
 .metrics {
   display: grid;
-  grid-template-columns: repeat(6, minmax(130px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
   gap: 8px;
   margin-bottom: 10px;
 }
@@ -1623,6 +1688,10 @@ td:nth-child(4) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
+  .lockup-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .hero-rail {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -1720,14 +1789,9 @@ td:nth-child(4) {
     white-space: normal;
   }
 
-  .title-brand {
-    font-size: 48px;
-    transform: none;
-  }
-
-  .title-korean {
-    top: 0;
-    font-size: 28px;
+  .hero-logo {
+    width: min(100%, 360px);
+    height: auto;
   }
 
   .hero-meta {
@@ -1751,6 +1815,16 @@ td:nth-child(4) {
   }
 
   .interpretation-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .lockup-head {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 7px;
+  }
+
+  .lockup-grid {
     grid-template-columns: 1fr;
   }
 

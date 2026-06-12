@@ -23,10 +23,10 @@ export function shortAddress(value: string): string {
 }
 
 export function ageLabel(seconds: number | null | undefined): string {
-  if (seconds === null || seconds === undefined) return "확인 중";
-  if (seconds < 90) return `${seconds}초 전`;
-  if (seconds < 7200) return `${Math.floor(seconds / 60)}분 전`;
-  return `${Math.floor(seconds / 3600)}시간 전`;
+  if (seconds === null || seconds === undefined) return "checking";
+  if (seconds < 90) return `${seconds}s old`;
+  if (seconds < 7200) return `${Math.floor(seconds / 60)}m old`;
+  return `${Math.floor(seconds / 3600)}h old`;
 }
 
 export function kst(value: string | null | undefined): string {

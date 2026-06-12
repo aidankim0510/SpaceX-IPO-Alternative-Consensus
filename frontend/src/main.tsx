@@ -24,6 +24,8 @@ type LoadState = {
 const PERP_TV_SYMBOL = import.meta.env.VITE_TV_PERP_SYMBOL || "COINBASE:SPCXUSDC.P";
 const SPOT_TV_SYMBOL = import.meta.env.VITE_TV_SPOT_SYMBOL || "NASDAQ:SPCX";
 const IPO_DATETIME = import.meta.env.VITE_SPACEX_IPO_DATETIME || "TBA";
+const LOCKUP_PERIOD = import.meta.env.VITE_SPACEX_LOCKUP_PERIOD || "Tiered through 180 days";
+const LOCKUP_SHARES_RELEASED = import.meta.env.VITE_SPACEX_LOCKUP_SHARES_RELEASED || "Staged insider release";
 
 type Analysis = {
   pmNetCost: number;
@@ -130,7 +132,7 @@ function App() {
   const status = state.status ?? snapshot?.status ?? null;
   const counts = status?.counts ?? snapshot?.counts ?? {};
   const analysis = useMemo(() => buildAnalysis(snapshot), [snapshot]);
-  const freshness = status?.refreshing ? "갱신 중" : status?.fresh ? "최신" : "지연";
+  const freshness = status?.refreshing ? "Refreshing" : status?.fresh ? "Fresh" : "Stale";
   const freshnessClass = status?.refreshing ? "refreshing" : status?.fresh ? "fresh" : "stale";
   const rows = useMemo(() => snapshot?.pm_positions?.slice(0, 40) ?? [], [snapshot]);
   const buildingInitialLiveSnapshot = Boolean(status?.refreshing && status.stale);
@@ -140,10 +142,10 @@ function App() {
       <header>
         <div className="topbar">
           <div className="brand">
-            <img className="brandmark" src="/image.png" alt="SpaceX" />
+            <img className="brandmark" src="/logo_1.png" alt="SpaceX" />
             <div>
-              <h1>시장 인텔리전스</h1>
-              <div className="subtle">{status?.refreshed_at ? `갱신 ${kst(status.refreshed_at)}` : "API 연결 중"}</div>
+              <h1>Market Intelligence</h1>
+              <div className="subtle">{status?.refreshed_at ? `Updated ${kst(status.refreshed_at)}` : "Connecting to API"}</div>
             </div>
           </div>
           <div className="actions">
@@ -152,7 +154,7 @@ function App() {
               <Download size={16} /> JSON
             </a>
             <button className="primary" onClick={refresh} disabled={manualRefreshing || status?.refreshing}>
-              <RefreshCw size={16} className={status?.refreshing ? "spin" : ""} /> 갱신
+              <RefreshCw size={16} className={status?.refreshing ? "spin" : ""} /> Refresh
             </button>
           </div>
         </div>
@@ -164,42 +166,43 @@ function App() {
             <div className="hero-meta">
               <span>ORBITAL INTELLIGENCE</span>
               <i />
-              <span>실시간 포지션 감시</span>
+              <span>LIVE POSITION MONITOR</span>
             </div>
             <h2 className="hero-title">
-              <span className="title-brand">SpaceX</span>
-              <span className="title-korean">디파이 분석</span>
+              <img className="hero-logo" src="/spacex2-cropped.png" alt="SpaceX" />
             </h2>
             <p>
-              Polymarket 지갑 포지션, Hyperliquid vntl:SPACEX 흐름, 데이터 신선도, 시장 맥락을 한 화면에서 통합 감시합니다.
+              A live view of Polymarket positioning, Hyperliquid vntl:SPACEX flow, source freshness, and market context around the private SpaceX IPO narrative.
             </p>
           </div>
           <div className="hero-rail">
-            <Metric label="PM 리스크 자본" valueText={money(analysis.pmNetCost)} />
-            <Metric label="PM 지갑 수" valueText={analysis.pmUniqueWallets.toLocaleString()} />
-            <Metric label="HL 24시간 명목거래" valueText={money(snapshot?.hl_market?.day_notional_volume)} />
-            <Metric label="PM 평가손익" valueText={money(analysis.pmMtmPnl)} />
+            <Metric label="PM risk capital" valueText={money(analysis.pmNetCost)} />
+            <Metric label="PM wallet universe" valueText={analysis.pmUniqueWallets.toLocaleString()} />
+            <Metric label="HL 24h notional" valueText={money(snapshot?.hl_market?.day_notional_volume)} />
+            <Metric label="PM mark-to-market PnL" valueText={money(analysis.pmMtmPnl)} />
           </div>
         </section>
 
         <SnapshotInterpretation analysis={analysis} snapshot={snapshot} status={status} />
 
-        {state.error && <div className="alert"><ShieldAlert size={16} /> API 오류: {state.error}</div>}
+        {state.error && <div className="alert"><ShieldAlert size={16} /> API error: {state.error}</div>}
 
-        <section className="metrics compact-metrics" aria-label="대시보드 지표">
-          <Metric label="Polymarket 시장" value={counts.pm_markets ?? 0} icon={<Database size={17} />} />
-          <Metric label="Polymarket 거래" value={counts.pm_trades ?? 0} icon={<Activity size={17} />} />
-          <Metric label="PM 지갑 포지션" value={counts.pm_wallet_positions ?? 0} />
-          <Metric label="HL 참여 지갑" value={counts.hl_participants ?? 0} />
-          <Metric label="HL 행" value={counts.hl_wallet_positions ?? 0} />
-          <Metric label="주소 중복" value={counts.overlap ?? 0} />
+        <section className="metrics compact-metrics" aria-label="Dashboard metrics">
+          <Metric label="Polymarket markets" value={counts.pm_markets ?? 0} icon={<Database size={17} />} />
+          <Metric label="Polymarket trades" value={counts.pm_trades ?? 0} icon={<Activity size={17} />} />
+          <Metric label="PM wallet positions" value={counts.pm_wallet_positions ?? 0} />
+          <Metric label="HL participants" value={counts.hl_participants ?? 0} />
+          <Metric label="IPO lockup period" valueText={LOCKUP_PERIOD} />
+          <Metric label="Shares released after lockup" valueText={LOCKUP_SHARES_RELEASED} />
         </section>
 
+        <LockupPanel />
+
         <section className="status-grid">
-          <StatusCell label="스냅샷 경과" value={ageLabel(status?.age_seconds)} />
-          <StatusCell label={status?.refreshing ? "갱신 진행" : "최근 갱신 오류"} value={status?.progress?.message || status?.last_error || "없음"} />
-          <StatusCell label="데이터 상태" value={freshness} />
-          <StatusCell label="최근 시도" value={kst(status?.last_attempt_at)} />
+          <StatusCell label="Snapshot age" value={ageLabel(status?.age_seconds)} />
+          <StatusCell label={status?.refreshing ? "Refresh progress" : "Last refresh error"} value={status?.progress?.message || status?.last_error || "none"} />
+          <StatusCell label="Data status" value={freshness} />
+          <StatusCell label="Last attempt" value={kst(status?.last_attempt_at)} />
         </section>
 
         {buildingInitialLiveSnapshot ? (
@@ -209,10 +212,10 @@ function App() {
         <section className="intel-shell">
           <div className="intel-main">
             <ChartCard
-              title="Coinbase SPCX/USDC 무기한"
-              subtitle={`TradingView 심볼: ${PERP_TV_SYMBOL}`}
+              title="Coinbase SPCX/USDC Perpetual"
+              subtitle={`TradingView symbol: ${PERP_TV_SYMBOL}`}
               symbol={PERP_TV_SYMBOL}
-              sourceLabel="외부 TradingView 피드"
+              sourceLabel="External TradingView feed"
             />
             <TrendPanel analysis={analysis} />
           </div>
@@ -224,12 +227,12 @@ function App() {
 
         <section className="market-band">
             <ChartCard
-            title="Nasdaq SPCX 현물"
-            subtitle={`TradingView 심볼: ${SPOT_TV_SYMBOL}`}
+            title="Nasdaq SPCX Spot"
+            subtitle={`TradingView symbol: ${SPOT_TV_SYMBOL}`}
             symbol={SPOT_TV_SYMBOL}
-            sourceLabel="외부 TradingView 피드"
-            overlayTitle="상장 대기"
-            overlayText={`IPO 일정: ${IPO_DATETIME}`}
+            sourceLabel="External TradingView feed"
+            overlayTitle="Coming soon"
+            overlayText={`IPO date/time: ${IPO_DATETIME}`}
           />
           <MarketRadar analysis={analysis} />
         </section>
@@ -249,12 +252,12 @@ function App() {
         </section>
 
         <section>
-          <h2>Polymarket SpaceX 포지션</h2>
+          <h2>Polymarket SpaceX Positions</h2>
           <TableWrap>
             <table>
               <thead>
                 <tr>
-                  <th>지갑</th><th>이름</th><th>시장</th><th>결과</th><th>순수량</th><th>순비용</th><th>평균 진입</th><th>현재가</th><th>평가손익</th><th>최근</th>
+                  <th>Wallet</th><th>Name</th><th>Market</th><th>Outcome</th><th>Net Shares</th><th>Net Cost</th><th>Avg Entry</th><th>Current</th><th>MTM PnL</th><th>Last</th>
                 </tr>
               </thead>
               <tbody>
@@ -279,12 +282,12 @@ function App() {
 
         <section className="split">
           <div>
-            <h2>Hyperliquid 현재 포지션 및 흐름</h2>
+            <h2>Hyperliquid Current Positions and Flow</h2>
             <TableWrap>
               <table>
                 <thead>
                   <tr>
-                    <th>지갑</th><th>Coin</th><th>현재 방향</th><th>현재 수량</th><th>포지션 가치</th><th>진입 가격</th><th>현재 손익</th><th>흐름 명목거래</th><th>롱 오픈</th><th>숏 오픈</th><th>순흐름 수량</th><th>체결</th><th>최근 흐름</th>
+                    <th>Wallet</th><th>Coin</th><th>Current Side</th><th>Current Size</th><th>Position Value</th><th>Entry Share</th><th>Current PnL</th><th>Flow Notional</th><th>Open Long</th><th>Open Short</th><th>Flow Net Size</th><th>Fills</th><th>Last Flow</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -311,10 +314,10 @@ function App() {
           </div>
 
           <div>
-            <h2>Hyperliquid 최근 참여 지갑</h2>
+            <h2>Hyperliquid Recent Participants</h2>
             <TableWrap>
               <table>
-                <thead><tr><th>지갑</th><th>Coins</th><th>최근 명목거래</th><th>접촉 횟수</th></tr></thead>
+                <thead><tr><th>Wallet</th><th>Coins</th><th>Recent Notional</th><th>Touches</th></tr></thead>
                 <tbody>
                   {(snapshot?.hl_participants ?? []).slice(0, 18).map((row) => (
                     <tr key={row.wallet}>
@@ -331,10 +334,10 @@ function App() {
         </section>
 
         <section>
-          <h2>Binance 시장 맥락</h2>
+          <h2>Binance Market Context</h2>
           <TableWrap>
             <table>
-              <thead><tr><th>Symbol</th><th>최근가</th><th>24시간 %</th><th>호가 거래량</th><th>펀딩</th><th>다음 펀딩</th></tr></thead>
+              <thead><tr><th>Symbol</th><th>Last</th><th>24h %</th><th>Quote Volume</th><th>Funding</th><th>Next Funding</th></tr></thead>
               <tbody>
                 {(snapshot?.binance ?? []).map((row) => (
                   <tr key={row.symbol}>
@@ -352,10 +355,10 @@ function App() {
         </section>
 
         <section>
-          <h2>SpaceX 시장 유니버스</h2>
+          <h2>SpaceX Market Universe</h2>
           <TableWrap>
             <table>
-              <thead><tr><th>이벤트</th><th>질문</th><th>거래량</th><th>24시간 거래량</th><th>커버리지</th></tr></thead>
+              <thead><tr><th>Event</th><th>Question</th><th>Volume</th><th>24h Volume</th><th>Coverage</th></tr></thead>
               <tbody>
                 {(snapshot?.markets ?? []).slice(0, 45).map((row, idx) => (
                   <tr key={`${row.question}-${idx}`}>
@@ -389,6 +392,38 @@ function TableWrap({ children }: { children: React.ReactNode }) {
   return <div className="tablewrap">{children}</div>;
 }
 
+function LockupPanel() {
+  const rows = [
+    ["Musk carve-out", "Full restriction", "Approximately 366 days"],
+    ["First earnings", "Up to 20%", "Two days after the first earnings report"],
+    ["Performance trigger", "Additional 10%", "Unlocks early if stock holds 30% above IPO price for 5 of 10 consecutive trading days"],
+    ["Rolling tranches", "7% tranches", "Regular intervals through the first 135 days"],
+    ["Q3 earnings", "Further 28%", "Releases after Q3 earnings"],
+    ["Standard cliff", "Remainder", "Releases at the standard 180-day point"]
+  ];
+
+  return (
+    <section className="lockup-panel">
+      <div className="lockup-head">
+        <div>
+          <span>IPO Lockup Structure</span>
+          <h2>Tiered insider release schedule</h2>
+        </div>
+        <b>{LOCKUP_PERIOD}</b>
+      </div>
+      <div className="lockup-grid">
+        {rows.map(([phase, release, condition]) => (
+          <div className="lockup-row" key={phase}>
+            <span>{phase}</span>
+            <b>{release}</b>
+            <small>{condition}</small>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 function SnapshotInterpretation({
   analysis,
   snapshot,
@@ -399,57 +434,57 @@ function SnapshotInterpretation({
   status: StatusPayload | null;
 }) {
   const probability = analysis.avgMarketPrice;
-  const probabilityText = probability === null ? "확인 중" : pct(probability * 100, 1);
+  const probabilityText = probability === null ? "checking" : pct(probability * 100, 1);
   const probabilityBias = probability === null
-    ? "중립"
+    ? "neutral"
     : probability >= 0.6
-      ? "강세"
+      ? "bullish"
       : probability <= 0.4
-        ? "약세"
-        : "중립";
+        ? "bearish"
+        : "neutral";
   const flowBiasText = `${analysis.hlNetBias >= 0 ? "+" : ""}${pct(analysis.hlNetBias * 100, 1)}`;
-  const flowDirection = analysis.hlNetBias >= 0.12 ? "롱 우위" : analysis.hlNetBias <= -0.12 ? "숏 우위" : "중립";
-  const pnlDirection = analysis.pmMtmPnl >= 0 ? "이익권" : "손실권";
+  const flowDirection = analysis.hlNetBias >= 0.12 ? "long-biased" : analysis.hlNetBias <= -0.12 ? "short-biased" : "neutral";
+  const pnlDirection = analysis.pmMtmPnl >= 0 ? "profitable" : "drawdown";
   const concentrationText = pct(analysis.pmTop10WalletShare * 100, 1);
   const activeMarket = analysis.marketRows[0];
-  const activeMarketLabel = activeMarket?.question || activeMarket?.event_title || "확인 중";
+  const activeMarketLabel = activeMarket?.question || activeMarket?.event_title || "checking";
   const freshText = status?.refreshing
-    ? "갱신 중"
+    ? "Refreshing"
     : status?.fresh
-      ? `최신 스냅샷 · ${ageLabel(status.age_seconds)}`
-      : `지연 가능 · ${ageLabel(status?.age_seconds)}`;
+      ? `Fresh snapshot · ${ageLabel(status.age_seconds)}`
+      : `Possibly stale · ${ageLabel(status?.age_seconds)}`;
   const hlVolume = snapshot?.hl_market?.day_notional_volume ?? 0;
   const marketVolume = activeMarket?.volume24hr ?? activeMarket?.volume ?? 0;
 
   return (
     <section className="interpretation-panel">
       <div className="interpretation-head">
-        <span>종합 해석</span>
+        <span>Executive Read</span>
         <b>{freshText}</b>
       </div>
       <p>
-        종합: Polymarket 평균 확률은 <strong>{probabilityText}</strong>로 <strong>{probabilityBias}</strong> 흐름 ·
-        Hyperliquid vntl:SPACEX는 <strong>{flowDirection}({flowBiasText})</strong> ·
-        PM 포지션 손익은 <strong>{pnlDirection} {money(analysis.pmMtmPnl)}</strong> 구간.
+        Summary: Polymarket average probability is <strong>{probabilityText}</strong>, indicating a <strong>{probabilityBias}</strong> regime ·
+        Hyperliquid vntl:SPACEX flow is <strong>{flowDirection} ({flowBiasText})</strong> ·
+        PM mark-to-market is in a <strong>{pnlDirection} {money(analysis.pmMtmPnl)}</strong> zone.
       </p>
       <div className="interpretation-grid">
         <InterpretationLine
-          label="시장 확률"
+          label="Market probability"
           value={`${probabilityText} · ${probabilityBias}`}
-          text={`평균 현재 확률 기준으로 SpaceX IPO 관련 예측시장의 방향성을 요약합니다.`}
+          text="Direction is derived from the average current probability across SpaceX IPO-related prediction markets."
         />
         <InterpretationLine
-          label="자금 흐름"
-          value={`${flowDirection} · HL 24시간 ${money(hlVolume)}`}
-          text="파생시장 쪽 자금이 어느 방향으로 기울어 있는지 확인하는 구간입니다."
+          label="Flow bias"
+          value={`${flowDirection} · HL 24h ${money(hlVolume)}`}
+          text="Shows whether synthetic SpaceX exposure is leaning long, short, or neutral."
         />
         <InterpretationLine
-          label="지갑 집중도"
-          value={`상위 10 지갑 ${concentrationText}`}
-          text="소수 지갑에 포지션이 몰릴수록 시장 해석이 특정 참여자에게 민감해질 수 있습니다."
+          label="Wallet concentration"
+          value={`Top 10 wallets ${concentrationText}`}
+          text="High concentration means interpretation can be sensitive to a smaller set of wallets."
         />
         <InterpretationLine
-          label="활성 시장"
+          label="Most active market"
           value={money(marketVolume)}
           text={activeMarketLabel}
         />
@@ -473,13 +508,13 @@ function InitialRefreshGate({ status }: { status: StatusPayload | null }) {
     <section className="initial-refresh">
       <RefreshCw size={22} className="spin" />
       <div>
-        <span>실시간 스냅샷 구성 중</span>
-        <h2>현재 Polymarket 및 Hyperliquid 데이터를 불러오는 중</h2>
+        <span>Building live snapshot</span>
+        <h2>Loading current Polymarket and Hyperliquid data</h2>
         <p>
-          저장된 패키지 데이터가 오래되어 실시간 API 갱신이 끝날 때까지 데이터 테이블 표시를 보류합니다.
+          The saved package snapshot is stale, so the dashboard is holding the data tables until the live API refresh completes.
         </p>
       </div>
-      <b>{status?.progress?.message || "갱신 시작"}</b>
+      <b>{status?.progress?.message || "Starting refresh"}</b>
     </section>
   );
 }
@@ -490,32 +525,32 @@ function SourceFreshnessPanel({ snapshot, status }: { snapshot: SnapshotPayload 
     <section className="freshness-panel">
       <div className="freshness-head">
         <div>
-          <span>소스 신선도</span>
-          <h2>백엔드 데이터 / 차트 피드</h2>
+          <span>Source Freshness</span>
+          <h2>Backend Data / Chart Feed</h2>
         </div>
-        <b>{status?.fresh ? "실시간 스냅샷" : "갱신 필요"}</b>
+        <b>{status?.fresh ? "Live snapshot" : "Needs refresh"}</b>
       </div>
       <div className="freshness-grid">
-        <StatusCell label="백엔드 스냅샷" value={kst(freshness?.backend_refreshed_at || status?.refreshed_at)} />
-        <StatusCell label="최근 Polymarket 거래" value={kst(freshness?.latest_polymarket_trade_at)} />
-        <StatusCell label="최근 Hyperliquid 흐름" value={kst(freshness?.latest_hyperliquid_flow_at)} />
-        <StatusCell label="시장 탐색" value={sourceDiscoveryLabel(freshness?.market_discovery)} />
-        <StatusCell label="가격 차트" value={chartFeedLabel(freshness?.chart_feed)} />
+        <StatusCell label="Backend snapshot" value={kst(freshness?.backend_refreshed_at || status?.refreshed_at)} />
+        <StatusCell label="Latest Polymarket trade" value={kst(freshness?.latest_polymarket_trade_at)} />
+        <StatusCell label="Latest Hyperliquid flow" value={kst(freshness?.latest_hyperliquid_flow_at)} />
+        <StatusCell label="Market discovery" value={sourceDiscoveryLabel(freshness?.market_discovery)} />
+        <StatusCell label="Price chart" value={chartFeedLabel(freshness?.chart_feed)} />
       </div>
     </section>
   );
 }
 
 function sourceDiscoveryLabel(value: string | null | undefined): string {
-  if (!value) return "확인 중";
-  if (value.includes("Gamma live market scan")) return "Gamma 실시간 시장 스캔";
-  if (value.includes("markets-index candidates")) return "인덱스 후보 + Gamma 실시간 가격/거래량";
+  if (!value) return "checking";
+  if (value.includes("Gamma live market scan")) return "Gamma live market scan";
+  if (value.includes("markets-index candidates")) return "Index candidates + Gamma live price/volume";
   return value;
 }
 
 function chartFeedLabel(value: string | null | undefined): string {
-  if (!value) return "TradingView 외부 피드";
-  if (value.includes("TradingView embed")) return "TradingView 임베드 / 대시보드 갱신과 독립";
+  if (!value) return "TradingView external feed";
+  if (value.includes("TradingView embed")) return "TradingView embed / independent from dashboard refresh";
   return value;
 }
 
@@ -582,7 +617,7 @@ function buildAnalysis(snapshot: SnapshotPayload | null): Analysis {
     hlTopWallets: [...hlPositions].sort((a, b) => Math.abs(b.gross_notional ?? b.position_value ?? 0) - Math.abs(a.gross_notional ?? a.position_value ?? 0)).slice(0, 8),
     marketRows: [...markets].sort((a, b) => (b.volume24hr ?? b.volume ?? 0) - (a.volume24hr ?? a.volume ?? 0)).slice(0, 8),
     velocityRows: [...markets]
-      .map((row) => ({ label: compactQuestion(row.question || row.event_title || "시장"), value: (row.volume24hr ?? 0) / Math.max(1, row.liquidity ?? row.volume ?? 1) }))
+      .map((row) => ({ label: compactQuestion(row.question || row.event_title || "Market"), value: (row.volume24hr ?? 0) / Math.max(1, row.liquidity ?? row.volume ?? 1) }))
       .sort((a, b) => b.value - a.value)
       .slice(0, 8),
     valuationLadder: valuationLadder(pmPositions),
@@ -626,13 +661,13 @@ function buildRiskFlags({
   const totalVolume = markets.reduce((sum, row) => sum + (row.volume ?? 0), 0);
   const highConviction = pmPositions.filter((row) => (row.current_price ?? 0) >= 0.8 || (row.current_price ?? 0) <= 0.2).length;
   return [
-    { label: "단일 지갑 집중도", value: pct(pmTopWalletShare * 100, 1), tone: pmTopWalletShare > 0.25 ? "warn" : "good" },
-    { label: "상위 10 지갑 집중도", value: pct(pmTop10WalletShare * 100, 1), tone: pmTop10WalletShare > 0.6 ? "warn" : "good" },
-    { label: "포트폴리오 비용 대비 평가", value: pct(pmRoi * 100, 1), tone: pmRoi >= 0 ? "good" : "warn" },
-    { label: "확률 분산", value: pct(probabilityDispersion * 100, 1), tone: probabilityDispersion > 0.22 ? "warn" : "good" },
-    { label: "Hyperliquid 편향", value: `${hlNetBias >= 0 ? "+" : ""}${pct(hlNetBias * 100, 1)}`, tone: Math.abs(hlNetBias) > 0.35 ? "warn" : "good" },
-    { label: "24시간 거래량 / 전체 거래량", value: pct((activeVolume / Math.max(1, totalVolume)) * 100, 1), tone: activeVolume > 0 ? "good" : "warn" },
-    { label: "고확신 PM 행", value: highConviction.toLocaleString(), tone: highConviction > pmPositions.length * 0.25 ? "warn" : "good" },
+    { label: "single-wallet concentration", value: pct(pmTopWalletShare * 100, 1), tone: pmTopWalletShare > 0.25 ? "warn" : "good" },
+    { label: "top-10 wallet concentration", value: pct(pmTop10WalletShare * 100, 1), tone: pmTop10WalletShare > 0.6 ? "warn" : "good" },
+    { label: "portfolio mark-to-cost", value: pct(pmRoi * 100, 1), tone: pmRoi >= 0 ? "good" : "warn" },
+    { label: "probability dispersion", value: pct(probabilityDispersion * 100, 1), tone: probabilityDispersion > 0.22 ? "warn" : "good" },
+    { label: "hyperliquid bias", value: `${hlNetBias >= 0 ? "+" : ""}${pct(hlNetBias * 100, 1)}`, tone: Math.abs(hlNetBias) > 0.35 ? "warn" : "good" },
+    { label: "24h volume / total volume", value: pct((activeVolume / Math.max(1, totalVolume)) * 100, 1), tone: activeVolume > 0 ? "good" : "warn" },
+    { label: "high-conviction PM rows", value: highConviction.toLocaleString(), tone: highConviction > pmPositions.length * 0.25 ? "warn" : "good" },
   ];
 }
 
@@ -730,20 +765,20 @@ function AnalysisConsole({ analysis, snapshot }: { analysis: Analysis; snapshot:
     <section className="terminal-panel signal-board">
       <div className="terminal-head">
         <div>
-          <span>작전 터미널</span>
-          <h2>신호 보드</h2>
+          <span>Station Terminal</span>
+          <h2>Signal Board</h2>
         </div>
         <Activity size={18} />
       </div>
       <div className="signal-grid">
-        <Signal label="Polymarket 리스크 자본" value={money(analysis.pmNetCost)} />
-        <Signal label="PM 평가손익 합계" value={money(analysis.pmMtmPnl)} tone={analysis.pmMtmPnl >= 0 ? "good" : "warn"} />
-        <Signal label="PM 지갑 수" value={analysis.pmUniqueWallets.toLocaleString()} />
-        <Signal label="평균 현재 확률" value={analysis.avgMarketPrice === null ? "n/a" : pct(analysis.avgMarketPrice * 100, 1)} />
-        <Signal label="HL 미결제약정" value={money(hlMarket?.open_interest)} />
-        <Signal label="HL 24시간 명목거래" value={money(hlMarket?.day_notional_volume)} />
-        <Signal label="HL 펀딩" value={pct((hlMarket?.funding ?? 0) * 100, 4)} />
-        <Signal label="HL 흐름 편향" value={`${analysis.hlNetBias >= 0 ? "+" : ""}${pct(analysis.hlNetBias * 100, 1)}`} tone={analysis.hlNetBias >= 0 ? "good" : "warn"} />
+        <Signal label="Polymarket risk capital" value={money(analysis.pmNetCost)} />
+        <Signal label="Aggregated PM PnL" value={money(analysis.pmMtmPnl)} tone={analysis.pmMtmPnl >= 0 ? "good" : "warn"} />
+        <Signal label="PM wallet universe" value={analysis.pmUniqueWallets.toLocaleString()} />
+        <Signal label="Avg current probability" value={analysis.avgMarketPrice === null ? "n/a" : pct(analysis.avgMarketPrice * 100, 1)} />
+        <Signal label="HL open interest" value={money(hlMarket?.open_interest)} />
+        <Signal label="HL 24h notional" value={money(hlMarket?.day_notional_volume)} />
+        <Signal label="HL funding" value={pct((hlMarket?.funding ?? 0) * 100, 4)} />
+        <Signal label="HL flow bias" value={`${analysis.hlNetBias >= 0 ? "+" : ""}${pct(analysis.hlNetBias * 100, 1)}`} tone={analysis.hlNetBias >= 0 ? "good" : "warn"} />
       </div>
     </section>
   );
@@ -763,14 +798,14 @@ function ExposurePanel({ analysis }: { analysis: Analysis }) {
   const totalFlow = analysis.hlLongNotional + analysis.hlShortNotional || 1;
   return (
     <section className="visual-panel exposure-panel">
-      <h2>익스포저 균형</h2>
-      <DuoBar leftLabel="PM 롱 수량" rightLabel="PM 숏 수량" left={analysis.pmLongShares / totalShares} right={analysis.pmShortShares / totalShares} />
-      <DuoBar leftLabel="HL 롱 흐름" rightLabel="HL 숏 흐름" left={analysis.hlLongNotional / totalFlow} right={analysis.hlShortNotional / totalFlow} />
+      <h2>Exposure Balance</h2>
+      <DuoBar leftLabel="PM long shares" rightLabel="PM short shares" left={analysis.pmLongShares / totalShares} right={analysis.pmShortShares / totalShares} />
+      <DuoBar leftLabel="HL long flow" rightLabel="HL short flow" left={analysis.hlLongNotional / totalFlow} right={analysis.hlShortNotional / totalFlow} />
       <div className="mini-stat-grid">
-        <Signal label="상위 지갑 비중" value={pct(analysis.pmTopWalletShare * 100, 1)} tone={analysis.pmTopWalletShare > 0.25 ? "warn" : "good"} />
-        <Signal label="상위 10 지갑 비중" value={pct(analysis.pmTop10WalletShare * 100, 1)} tone={analysis.pmTop10WalletShare > 0.6 ? "warn" : "good"} />
-        <Signal label="PM 비용 대비 평가" value={pct(analysis.pmRoi * 100, 1)} tone={analysis.pmRoi >= 0 ? "good" : "warn"} />
-        <Signal label="확률 분산" value={pct(analysis.probabilityDispersion * 100, 1)} />
+        <Signal label="Top wallet share" value={pct(analysis.pmTopWalletShare * 100, 1)} tone={analysis.pmTopWalletShare > 0.25 ? "warn" : "good"} />
+        <Signal label="Top 10 wallet share" value={pct(analysis.pmTop10WalletShare * 100, 1)} tone={analysis.pmTop10WalletShare > 0.6 ? "warn" : "good"} />
+        <Signal label="PM mark/cost" value={pct(analysis.pmRoi * 100, 1)} tone={analysis.pmRoi >= 0 ? "good" : "warn"} />
+        <Signal label="Probability spread" value={pct(analysis.probabilityDispersion * 100, 1)} />
       </div>
     </section>
   );
@@ -780,13 +815,13 @@ function MarketRadar({ analysis }: { analysis: Analysis }) {
   const maxVolume = Math.max(1, ...analysis.marketRows.map((row) => row.volume24hr ?? row.volume ?? 0));
   return (
     <section className="visual-panel market-panel">
-      <h2>시장 열지도</h2>
+      <h2>Market Heat</h2>
       <div className="heat-list">
         {analysis.marketRows.map((row, idx) => {
           const volume = row.volume24hr ?? row.volume ?? 0;
           return (
             <div className="heat-row" key={`${row.question}-${idx}`}>
-              <span>{row.question || row.event_title || "SpaceX 시장"}</span>
+              <span>{row.question || row.event_title || "SpaceX market"}</span>
               <b>{money(volume)}</b>
               <i style={{ transform: `scaleX(${Math.max(0.04, volume / maxVolume)})` }} />
             </div>
@@ -801,7 +836,7 @@ function WalletSignalPanel({ analysis }: { analysis: Analysis }) {
   const maxPnl = Math.max(1, ...analysis.pmPnlRows.map((row) => Math.abs(row.unrealized_pnl ?? 0)));
   return (
     <section className="visual-panel wallet-panel">
-      <h2>지갑 손익 순위</h2>
+      <h2>Wallet PnL Ranking</h2>
       <div className="wallet-bars">
         {analysis.pmPnlRows.map((row, idx) => {
           const pnl = row.unrealized_pnl ?? 0;
@@ -829,7 +864,7 @@ function WalletSignalPanel({ analysis }: { analysis: Analysis }) {
 function ValuationPanel({ analysis }: { analysis: Analysis }) {
   return (
     <section className="visual-panel dense-panel valuation-panel">
-      <h2>밸류에이션 사다리</h2>
+      <h2>Valuation Ladder</h2>
       <BarStack rows={analysis.valuationLadder} format={(value) => pct(value * 100, 1)} />
     </section>
   );
@@ -838,7 +873,7 @@ function ValuationPanel({ analysis }: { analysis: Analysis }) {
 function VelocityPanel({ analysis }: { analysis: Analysis }) {
   return (
     <section className="visual-panel dense-panel velocity-panel">
-      <h2>유동성 속도</h2>
+      <h2>Liquidity Velocity</h2>
       <BarStack rows={analysis.velocityRows} format={(value) => `${num(value, 3)}x`} />
     </section>
   );
@@ -847,7 +882,7 @@ function VelocityPanel({ analysis }: { analysis: Analysis }) {
 function ProbabilityPanel({ analysis }: { analysis: Analysis }) {
   return (
     <section className="visual-panel dense-panel probability-panel">
-      <h2>확률 분포</h2>
+      <h2>Probability Distribution</h2>
       <BarStack rows={analysis.probabilityBins} format={money} />
     </section>
   );
@@ -856,9 +891,9 @@ function ProbabilityPanel({ analysis }: { analysis: Analysis }) {
 function ConcentrationPanel({ analysis }: { analysis: Analysis }) {
   return (
     <section className="visual-panel dense-panel concentration-panel">
-      <h2>지갑 집중도</h2>
+      <h2>Wallet Concentration</h2>
       <BarStack rows={analysis.topCostWallets} format={money} />
-      <h2 className="subhead">결과별 익스포저</h2>
+      <h2 className="subhead">Outcome Exposure</h2>
       <BarStack rows={analysis.outcomeExposure} format={money} />
     </section>
   );
@@ -867,11 +902,11 @@ function ConcentrationPanel({ analysis }: { analysis: Analysis }) {
 function PnlMatrixPanel({ analysis }: { analysis: Analysis }) {
   return (
     <section className="visual-panel dense-panel pnl-panel">
-      <h2>손익 분포</h2>
+      <h2>PnL Distribution</h2>
       <BarStack rows={analysis.pnlBuckets} format={(value) => value.toLocaleString()} />
       <div className="stat-strip">
-        <Signal label="수익 행" value={analysis.pnlBuckets.slice(3).reduce((sum, row) => sum + row.value, 0).toLocaleString()} tone="good" />
-        <Signal label="손실 행" value={analysis.pnlBuckets.slice(0, 3).reduce((sum, row) => sum + row.value, 0).toLocaleString()} tone="warn" />
+        <Signal label="Positive rows" value={analysis.pnlBuckets.slice(3).reduce((sum, row) => sum + row.value, 0).toLocaleString()} tone="good" />
+        <Signal label="Negative rows" value={analysis.pnlBuckets.slice(0, 3).reduce((sum, row) => sum + row.value, 0).toLocaleString()} tone="warn" />
       </div>
     </section>
   );
@@ -880,14 +915,14 @@ function PnlMatrixPanel({ analysis }: { analysis: Analysis }) {
 function MacroPanel({ analysis }: { analysis: Analysis }) {
   return (
     <section className="visual-panel dense-panel macro-panel">
-      <h2>거시 시장 맥락</h2>
+      <h2>Macro Context</h2>
       <div className="macro-grid">
         {analysis.binanceRows.map((row) => (
           <div className="macro-card" key={row.symbol}>
             <span>{row.symbol}</span>
             <b>{money(row.last_price)}</b>
             <i className={(row.price_change_pct ?? 0) >= 0 ? "good" : "warn"}>{pct(row.price_change_pct)}</i>
-            <small>펀딩 {pct((row.funding_rate ?? 0) * 100, 4)}</small>
+            <small>funding {pct((row.funding_rate ?? 0) * 100, 4)}</small>
           </div>
         ))}
       </div>
@@ -915,15 +950,15 @@ function TrendPanel({ analysis }: { analysis: Analysis }) {
     <section className="terminal-panel trend-panel">
       <div className="terminal-head">
         <div>
-          <span>수집 데이터 기준</span>
-          <h2>추세선</h2>
+          <span>Collected Data Only</span>
+          <h2>Trend Lines</h2>
         </div>
         <TrendingUp size={18} />
       </div>
       <div className="line-chart-grid">
-        <LineChart title="누적 PM 리스크 비용" points={analysis.pmCostSeries} format={money} />
-        <LineChart title="누적 PM 평가손익" points={analysis.pmPnlSeries} format={money} />
-        <LineChart title="누적 HL 흐름 명목거래" points={analysis.hlFlowSeries} format={money} />
+        <LineChart title="Cumulative PM risk cost" points={analysis.pmCostSeries} format={money} />
+        <LineChart title="Cumulative PM mark-to-market PnL" points={analysis.pmPnlSeries} format={money} />
+        <LineChart title="Cumulative HL flow notional" points={analysis.hlFlowSeries} format={money} />
       </div>
     </section>
   );
@@ -967,7 +1002,7 @@ function LineChart({ title, points, format }: { title: string; points: ChartPoin
         </div>
         <div className="line-values">
           <b>{last ? format(last.value) : "n/a"}</b>
-          <em className={delta >= 0 ? "good" : "warn"}>{isFlat ? "변화 없음" : deltaText}</em>
+          <em className={delta >= 0 ? "good" : "warn"}>{isFlat ? "No change" : deltaText}</em>
         </div>
       </div>
       <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={title}>
@@ -983,8 +1018,8 @@ function LineChart({ title, points, format }: { title: string; points: ChartPoin
         })}
       </svg>
       <div className="line-axis">
-        <span>저점 {format(minValue)}</span>
-        <span>고점 {format(maxValue)}</span>
+        <span>Low {format(minValue)}</span>
+        <span>High {format(maxValue)}</span>
       </div>
     </div>
   );
@@ -1079,8 +1114,8 @@ function TradingViewWidget({ symbol }: { symbol: string }) {
       <div className="tradingview-widget-container" ref={containerRef} />
       {failed ? (
         <div className="chart-fallback">
-          <b>TradingView 로드 실패</b>
-          <span>외부 차트 피드입니다. 백엔드 데이터가 최신이어도 TradingView 심볼/피드가 비활성일 수 있습니다.</span>
+          <b>TradingView failed to load</b>
+          <span>This chart is external. Backend data can still be fresh while the TradingView symbol/feed is unavailable.</span>
         </div>
       ) : null}
     </>
